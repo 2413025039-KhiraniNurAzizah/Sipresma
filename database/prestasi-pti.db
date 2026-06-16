@@ -1,0 +1,150 @@
+-- =====================================================================
+-- SIPRESMA-PTI · prestasi-pti.sql (v5)
+-- Database real berisi mahasiswa & prestasi PTI FKIP Universitas Lampung
+-- Import via phpMyAdmin:
+--   1. Buat database baru bernama: sipresma_pti
+--   2. Pilih database, lalu Import → upload file ini
+-- =====================================================================
+
+CREATE DATABASE IF NOT EXISTS `sipresma_pti`
+  DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `sipresma_pti`;
+
+DROP TABLE IF EXISTS `prestasi`;
+DROP TABLE IF EXISTS `proyek`;
+DROP TABLE IF EXISTS `mahasiswa`;
+DROP TABLE IF EXISTS `users`;
+
+-- ---------------------------------------------------------------------
+-- Tabel users (admin / mahasiswa / dosen)
+-- ---------------------------------------------------------------------
+CREATE TABLE `users` (
+  `id`         INT AUTO_INCREMENT PRIMARY KEY,
+  `nama`       VARCHAR(120)  NOT NULL,
+  `email`      VARCHAR(150)  NOT NULL UNIQUE,
+  `password`   VARCHAR(255)  NOT NULL,
+  `role`       ENUM('admin','mahasiswa','dosen') NOT NULL DEFAULT 'mahasiswa',
+  `nim_nip`    VARCHAR(40)   DEFAULT NULL,
+  `prodi`      VARCHAR(80)   DEFAULT 'Pendidikan Teknologi Informasi',
+  `created_at` DATETIME      DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Tabel mahasiswa
+-- ---------------------------------------------------------------------
+CREATE TABLE `mahasiswa` (
+  `id_mahasiswa` INT AUTO_INCREMENT PRIMARY KEY,
+  `nim`          VARCHAR(20) NOT NULL UNIQUE,
+  `nama`         VARCHAR(120) NOT NULL,
+  `angkatan`     YEAR NOT NULL,
+  `prodi`        VARCHAR(80) DEFAULT 'Pendidikan Teknologi Informasi',
+  `foto`         VARCHAR(255) DEFAULT NULL,
+  `created_at`   DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Tabel prestasi
+-- ---------------------------------------------------------------------
+CREATE TABLE `prestasi` (
+  `id_prestasi`   INT AUTO_INCREMENT PRIMARY KEY,
+  `id_mahasiswa`  INT NOT NULL,
+  `nama_kegiatan` VARCHAR(255) NOT NULL,
+  `tingkat`       ENUM('Universitas','Provinsi','Nasional','Internasional') NOT NULL,
+  `tahun`         YEAR NOT NULL,
+  `foto`          VARCHAR(255) DEFAULT NULL,
+  `sertifikat`    VARCHAR(255) DEFAULT NULL,
+  `status`        ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  `catatan_admin` VARCHAR(255) DEFAULT NULL,
+  `created_at`    DATETIME DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_prestasi_mhs`
+    FOREIGN KEY (`id_mahasiswa`) REFERENCES `mahasiswa`(`id_mahasiswa`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Tabel proyek (mendukung upload gambar/video)
+-- ---------------------------------------------------------------------
+CREATE TABLE `proyek` (
+  `id_proyek`    INT AUTO_INCREMENT PRIMARY KEY,
+  `id_mahasiswa` INT NOT NULL,
+  `judul`        VARCHAR(200) NOT NULL,
+  `kategori`     ENUM('Tugas','Penelitian','Tugas Akhir','Lainnya') NOT NULL DEFAULT 'Tugas',
+  `tahun`        YEAR NOT NULL,
+  `deskripsi`    TEXT,
+  `file_proyek`  VARCHAR(255) DEFAULT NULL COMMENT 'Path gambar/video proyek',
+  `status`       ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  `catatan_admin` VARCHAR(255) DEFAULT NULL,
+  `created_at`   DATETIME DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_proyek_mhs`
+    FOREIGN KEY (`id_mahasiswa`) REFERENCES `mahasiswa`(`id_mahasiswa`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- SEED USERS
+--   admin     → admin@pti.ac.id        / admin123
+--   mahasiswa → fida@pti.ac.id         / mhs12345
+--   dosen     → dosen@pti.ac.id        / dosen123
+-- (password sudah di-hash bcrypt)
+-- =====================================================================
+INSERT INTO `users`(`nama`,`email`,`password`,`role`,`nim_nip`) VALUES
+('Admin SIPRESMA',          'admin@pti.ac.id',     '$2y$10$CAVszt4cH8W8NP.D4pKx.OUPOOmAwXMpuFc6T0TP7.lFt0LnY2SUa','admin','ADM001'),
+('Fida Enjellia A. Ayu',    'fida@pti.ac.id',      '$2y$10$pSv5fG90YsjrKcBzQgzzT.oQumWrWi6UBBDPOkbTUF7QjUR8v6bbW','mahasiswa','2413031001'),
+('Dosen PTI',               'dosen@pti.ac.id',     '$2y$10$rpLuAODA78eCJA3zAHE.ZuRIqIFBfzjW.EKhpPNLxiQL6gRt4VIfW','dosen','198501012010011001');
+
+-- =====================================================================
+-- SEED MAHASISWA — Mahasiswa berprestasi PTI FKIP Unila (data nyata)
+-- =====================================================================
+INSERT INTO `mahasiswa`(`nim`,`nama`,`angkatan`,`foto`) VALUES
+('2413031001','Fida Enjellia Anggoroning Ayu', 2024, 'assets/img/m1.jpg'),
+('2413031002','Nia Ramadhani',                 2024, 'assets/img/m2.jpg'),
+('2513031001','Nofa Ariko Aldiyansyah',        2025, 'assets/img/m3.jpg'),
+('2413031003','Nad Rotul Imaniyah',            2024, 'assets/img/m4.jpg'),
+('2413031004','Muhammad Khoirul Ramadhan',     2024, 'assets/img/m5.jpg'),
+('2413031005','Devwan Hidayawan',              2024, 'assets/img/m6.jpg'),
+('2413031006','Siti Nur Aida',                 2024, 'assets/img/m7.jpg'),
+('2413031007','M. Fadhill Hafizh Al Qori',     2024, 'assets/img/m8.jpg'),
+('2313031001','Seftano Dika Karel',            2023, 'assets/img/medal.jpg'),
+('2313031002','Ahmad Refa Salsabil',           2023, 'assets/img/medal.jpg'),
+('2413031008','Dewi Yulianti',                 2024, 'assets/img/medal.jpg'),
+('2413031009','Khoirunnisa Stiani',            2024, 'assets/img/medal.jpg'),
+('2413031010','Santi Alya Safitri',            2024, 'assets/img/medal.jpg'),
+('2413031011','Zapriyan Hadari',               2024, 'assets/img/medal.jpg'),
+('2413031012','M. Jerfri Akbar',               2024, 'assets/img/medal.jpg');
+
+-- =====================================================================
+-- SEED PRESTASI — sumber: bulletin Formatif FKIP Unila 2025/2026
+-- =====================================================================
+INSERT INTO `prestasi`(`id_mahasiswa`,`nama_kegiatan`,`tingkat`,`tahun`,`foto`,`status`) VALUES
+(1,  'Juara 1 Lomba Essay Nasional — PT Cahaya Generasi Prestasi Indonesia',                       'Nasional',     2025, 'assets/img/m1.jpg',   'approved'),
+(2,  'Juara Gamud 2025 tingkat Jurusan PMIPA — Himasakta FKIP Unila',                              'Universitas',  2025, 'assets/img/m2.jpg',   'approved'),
+(3,  'Lolos Seleksi Akhir Magang HUMAS Universitas Lampung Batch 4 — Divisi Video Editor',         'Universitas',  2025, 'assets/img/m3.jpg',   'approved'),
+(4,  'Lolos Seleksi Akhir Magang HUMAS Universitas Lampung Batch 4 — Divisi Ilustrator',           'Universitas',  2025, 'assets/img/m4.jpg',   'approved'),
+(4,  'Juara 1 Lomba Menggambar & Juara 1 Lomba Poster tingkat Mahasiswa Nasional',                 'Nasional',     2025, 'assets/img/m4.jpg',   'approved'),
+(5,  'Pemenang Challenge Photography — Komunitas Baca UPT Perpustakaan Universitas Lampung',      'Universitas',  2024, 'assets/img/m5.jpg',   'approved'),
+(6,  'Juara 3 Lomba Fotografi HIMECO (Himasakta Media Competition) 2025',                          'Universitas',  2025, 'assets/img/m6.jpg',   'approved'),
+(7,  'Juara 3 Bersama Kejuaraan Pencak Silat Lampung Begawi 2025',                                 'Provinsi',     2025, 'assets/img/m7.jpg',   'approved'),
+(7,  'Juara 1 IPSI Lampung Open 2 — Pencak Silat',                                                 'Provinsi',     2026, 'assets/img/m7.jpg',   'approved'),
+(8,  'Juara Harapan 1 Lomba Kaligrafi & Juara Harapan 2 Lomba Poster Mahasiswa Nasional',          'Nasional',     2025, 'assets/img/m8.jpg',   'approved'),
+(8,  'Juara 1 Lomba Menggambar & Juara 1 Lomba Poster — Golden Islamic Competition Indonesia',    'Nasional',     2025, 'assets/img/m8.jpg',   'approved'),
+(9,  'Juara 1 Video Pendek Hardiknas tingkat Nasional — Kemdiktisaintek',                          'Nasional',     2025, 'assets/img/medal.jpg','approved'),
+(6,  'Juara 1 Video Pendek Hardiknas tingkat Nasional — Kemdiktisaintek (tim)',                    'Nasional',     2025, 'assets/img/m6.jpg',   'approved'),
+(10, 'Juara 1 Video Pendek Hardiknas tingkat Nasional — Kemdiktisaintek (tim)',                    'Nasional',     2025, 'assets/img/medal.jpg','approved'),
+(11, 'Juara 2 Lomba Poster tingkat Provinsi — APOMSI HMJ PBS Universitas Lampung',                 'Provinsi',     2025, 'assets/img/medal.jpg','approved'),
+(11, 'Medali Emas Karate Kata Perorangan Senior Putri — Lampung Open Karate Champions Piala Gubernur', 'Provinsi', 2026, 'assets/img/medal.jpg','approved'),
+(12, 'Lolos Student Exchange Program PTI UNILA',                                                   'Internasional',2025, 'assets/img/medal.jpg','approved'),
+(13, 'Juara Badminton — Eksakta Sport 2025',                                                       'Universitas',  2025, 'assets/img/medal.jpg','approved'),
+(14, 'Juara Badminton — Eksakta Sport 2025',                                                       'Universitas',  2025, 'assets/img/medal.jpg','approved'),
+(15, 'Juara Lomba Vokal Solo — Gamud 2025 PMIPA',                                                  'Universitas',  2025, 'assets/img/medal.jpg','approved');
+
+-- =====================================================================
+-- SEED PROYEK — proyek mahasiswa PTI (contoh)
+-- =====================================================================
+INSERT INTO `proyek`(`id_mahasiswa`,`judul`,`kategori`,`tahun`,`deskripsi`,`status`) VALUES
+(1, 'SIPRESMA-PTI: Sistem Informasi Prestasi & Repository Mahasiswa', 'Tugas Akhir', 2025, 'Platform terpusat untuk mendokumentasikan prestasi & proyek mahasiswa Pendidikan Teknologi Informasi FKIP Universitas Lampung berbasis web.', 'approved'),
+(3, 'Video Profile HUMAS Universitas Lampung Batch 4',                'Tugas',       2025, 'Video profil yang diproduksi sebagai bagian dari program magang HUMAS Unila Divisi Video Editor.', 'approved'),
+(4, 'Ilustrasi Kampanye Literasi Digital Mahasiswa PTI',              'Tugas',       2025, 'Seri ilustrasi edukatif untuk kampanye literasi digital di lingkungan FKIP Unila.', 'approved'),
+(5, 'Photo Story: Komunitas Baca Perpustakaan Universitas Lampung',   'Tugas',       2024, 'Cerita foto pemenang Challenge Photography UPT Perpustakaan Universitas Lampung.', 'approved'),
+(8, 'Poster Edukasi Islami untuk Pelajar',                            'Tugas',       2025, 'Karya poster pemenang Golden Islamic Competition Indonesia tingkat Mahasiswa Nasional.', 'approved'),
+(9, 'Film Pendek Hardiknas — Pendidikan untuk Semua',                 'Tugas Akhir', 2025, 'Film pendek juara 1 Hardiknas tingkat Nasional yang diselenggarakan Kemdiktisaintek.', 'approved'),
+(2, 'Aplikasi E-Learning Adaptif untuk Mata Kuliah Pemrograman Dasar','Penelitian',  2025, 'Penerapan adaptive learning untuk meningkatkan pemahaman mahasiswa baru PTI pada pemrograman dasar.', 'pending');

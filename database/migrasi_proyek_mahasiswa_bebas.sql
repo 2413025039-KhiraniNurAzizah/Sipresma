@@ -1,0 +1,4 @@
+
+
+ALTER TABLE `mahasiswa`
+MODIFY COLUMN `nim` VARCHAR(20) DEFAULT NULL;
